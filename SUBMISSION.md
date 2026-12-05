@@ -1,6 +1,6 @@
 **Submission Header:** Problem 1 – High-Precision Bond Pricing Engine  
-**Candidate Name:** [REPLACE_WITH_FULL_NAME]  
-**Institution & Roll Identifier:** [REPLACE_WITH_COLLEGE_NAME | REPLACE_WITH_ROLL_NUMBER]  
+**Candidate Name:** Harsh Aggarwal  
+**Institution & Roll Identifier:** VIT Bhopal | 23BSA10127  
 **GitHub Repository Link:** [REPLACE_WITH_PUBLIC_GITHUB_URL]  
 **Target Commit Hash:** [REPLACE_WITH_7_TO_40_CHAR_COMMIT_SHA]  
 
