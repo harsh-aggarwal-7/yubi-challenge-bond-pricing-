@@ -42,6 +42,120 @@ docker build -t yubi-bond-pricer:latest . && docker run --rm yubi-bond-pricer:la
 
 ---
 
+## System Architecture
+
+```mermaid
+flowchart TB
+    subgraph Inputs["1. Market Data & Term-Sheets"]
+        M["Market Par Quotes & Holiday Calendar"]
+        T["Bond Term-Sheets (Fixed / Zero / Step-Up / Amortizing / FRN)"]
+        BIDS["Primary Book-Building Bids & Elasticity Params"]
+    end
+
+    subgraph Core["2. Deterministic Domain Core"]
+        CURVE["ZeroCurve Bootstrapper (src/curve.py)"]
+        DC["Day-Count & Business-Day Engine (src/daycount.py)"]
+        SCHED["Cash-Flow Schedule Generator (src/schedule.py)"]
+    end
+
+    subgraph Engines["3. Dual Valuation & Clearing Engines"]
+        EXACT["28-Digit Decimal Oracle (src/pricer_exact.py)"]
+        PACK["CSR Structure-of-Arrays Packer (src/pricer_batch.py)"]
+        JIT["Numba JIT IEEE-754 Kernels (pricer_batch.py)"]
+        ELAST["Demand Elasticity & Auction Clearer (src/elasticity.py)"]
+    end
+
+    subgraph Surfaces["4. Verification & Delivery Surfaces"]
+        TESTS["24 Invariant & Adversarial Tests (tests/)"]
+        CLI["One-Command CLI & Benchmarker (src/cli.py)"]
+        API["FastAPI REST + 4-Tab Web Dashboard (src/api.py)"]
+    end
+
+    M --> CURVE
+    T --> DC
+    DC --> SCHED
+    CURVE --> EXACT
+    SCHED --> EXACT
+    SCHED --> PACK
+    PACK --> JIT
+    EXACT <-->|"Cross-Verified Error <= 4.16e-16"| JIT
+    EXACT --> ELAST
+    BIDS --> ELAST
+    EXACT --> TESTS
+    JIT --> TESTS
+    ELAST --> CLI
+    JIT --> CLI
+    EXACT --> API
+    ELAST --> API
+    JIT --> API
+```
+
+---
+
+## Memory Layout: Why the Batch Kernel Hits 14.96M Bonds/Sec
+
+Instead of iterating over scattered Python `CashFlow` objects (pointer chasing + cache misses), `pack_bonds_to_soa()` flattens variable-length bond schedules into contiguous **Compressed Sparse Row (CSR)** `float64` arrays so the Numba kernel streams sequentially through CPU L1/L2 cache:
+
+```mermaid
+flowchart LR
+    B0["Bond 0 (2 CFs)"] --> OFF["cf_offsets: [0, 2, 6, ...]"]
+    B1["Bond 1 (4 CFs)"] --> OFF
+    OFF --> TIM["cf_times: [0.50, 1.00, 0.25, 0.50, 0.75, 1.00, ...]"]
+    OFF --> AMT["cf_amounts: [4.0, 104.0, 2.1, 2.1, 2.1, 102.1, ...]"]
+    TIM --> KERNEL["@njit(fastmath=False) Single-Pass Price + Greeks Kernel"]
+    AMT --> KERNEL
+    KERNEL --> OUT["dirty / clean / mac_dur / mod_dur / convexity / dv01"]
+```
+
+---
+
+## Request Lifecycle: Valuation & Primary Auction Clearing
+
+```mermaid
+sequenceDiagram
+    actor User as Institutional User / Evaluator
+    participant API as FastAPI / CLI (api.py, cli.py)
+    participant Curve as ZeroCurve (curve.py)
+    participant Exact as Decimal Oracle (pricer_exact.py)
+    participant Elast as Auction Engine (elasticity.py)
+
+    User->>API: Submit portfolio JSON / custom term-sheet + bids
+    API->>Curve: Bootstrap par quotes (Log-Linear DF bisection)
+    Curve-->>API: Arbitrage-free ZeroCurve (tenors, zero rates, DFs)
+    API->>Exact: Generate schedules + compute price, Greeks, Z-spread
+    Exact-->>API: 28-digit Decimal Dirty/Clean Price, Dur, Conv, DV01
+    API->>Elast: Clear investor limit bids (Uniform Dutch / Discriminatory)
+    Elast-->>API: Clearing price, pro-rata fills & implied elasticity
+    API-->>User: Structured JSON / Rich CLI tables / Dashboard KPIs
+```
+
+---
+
+## Observed Quantitative Charts
+
+### 1. Bootstrapped Zero-Rate Curve (`data/sample_bonds.json`)
+
+```mermaid
+xychart-beta
+    title "Bootstrapped Continuous Zero-Rate Curve (Log-Linear DF)"
+    x-axis ["0.25Y", "0.50Y", "1Y", "2Y", "3Y", "5Y", "7Y", "10Y"]
+    y-axis "Zero Rate (%)" 6.0 --> 7.5
+    bar [6.3985, 6.4741, 6.6118, 6.7409, 6.8324, 6.9793, 7.0663, 7.1583]
+    line [6.3985, 6.4741, 6.6118, 6.7409, 6.8324, 6.9793, 7.0663, 7.1583]
+```
+
+### 2. Batch Latency Profile (10,000 Heterogeneous Bonds / 78,341 Cash Flows)
+
+```mermaid
+xychart-beta
+    title "10,000-Bond Numba SoA Kernel Latency (ms, lower is better)"
+    x-axis ["Pricing p50", "Pricing p95", "Pricing p99", "YTM Solve p50"]
+    y-axis "Latency (ms)" 0 --> 3.0
+    bar [0.669, 0.757, 0.784, 2.722]
+```
+
+---
+
 ## Interactive Web Dashboard (`localhost:8000`)
 
 Launch the zero-CDN FastAPI dashboard & REST API to inspect valuations interactively:
@@ -57,23 +171,6 @@ python -m uvicorn src.api:app --host 127.0.0.1 --port 8000
 | `POST /api/price` | Price any custom term-sheet or invert YTM + inspect the full cash-flow schedule |
 | `POST /api/elasticity` | Clear primary book-building auctions (`UNIFORM_DUTCH` / `DISCRIMINATORY`) + isoelastic demand sweep |
 | `GET /api/benchmark?count=10000` | Trigger a live Numba SoA throughput & `Decimal` parity audit |
-
----
-
-## System Architecture
-
-```mermaid
-flowchart LR
-    A["Market Par Quotes & Holidays"] --> B["ZeroCurve Bootstrap (src/curve.py)"]
-    C["Bond Term-Sheets (JSON / API)"] --> D["Schedule & Day-Count Engine (src/daycount.py, src/schedule.py)"]
-    D --> E["28-Digit Decimal Oracle (src/pricer_exact.py)"]
-    D --> F["CSR SoA Packer + Numba JIT (src/pricer_batch.py)"]
-    B --> E
-    E <-->|"Parity Verified <= 4.16e-16"| F
-    E --> G["Primary Auction & Elasticity (src/elasticity.py)"]
-    F --> H["CLI & FastAPI Dashboard (src/cli.py, src/api.py)"]
-    G --> H
-```
 
 ---
 
@@ -114,7 +211,7 @@ python -m unittest discover -s tests -v
 
 ```text
 yubi-challenge-bond-pricing-/
-├── README.md                 # Architecture, quick start & benchmark highlights
+├── README.md                 # Architecture diagrams, charts, quick start & benchmarks
 ├── SUBMISSION.md             # Concise 8-section engineering report (724 words)
 ├── Dockerfile                # Reproducible Python 3.12.5 container
 ├── pyproject.toml            # Strict == pinned dependencies & Ruff config
