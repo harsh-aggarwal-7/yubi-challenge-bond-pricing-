@@ -7,13 +7,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-# Install minimal system dependencies if needed
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    build-essential \
-    && rm -rf /var/lib/apt/lists/*
+RUN mkdir -p /tmp/numba_cache && chmod 777 /tmp/numba_cache
 
 COPY requirements.txt .
-RUN pip install --no-cache-dir --require-hashes=false -r requirements.txt
+RUN pip install --no-cache-dir -r requirements.txt
 
 COPY pyproject.toml Makefile README.md SUBMISSION.md ./
 COPY data/ ./data/
