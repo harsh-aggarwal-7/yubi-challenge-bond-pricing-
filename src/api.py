@@ -319,14 +319,17 @@ def run_live_benchmark(count: int = 10000) -> dict[str, Any]:
 
 
 DASHBOARD_HTML = """<!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Yubi Fixed-Income Pricing Terminal</title>
   <style>
-    :root {
+    :root, [data-theme="dark"] {
       --bg: #070b14;
+      --bg-grad-1: rgba(59, 130, 246, 0.14);
+      --bg-grad-2: rgba(16, 185, 129, 0.09);
+      --topbar-bg: rgba(11, 17, 32, 0.88);
       --bg-elev: #0d1323;
       --panel: #11192e;
       --panel-hover: #16203b;
@@ -340,22 +343,68 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       --good: #10b981;
       --warn: #f59e0b;
       --purple: #8b5cf6;
+      --card-shadow: 0 8px 30px rgba(0, 0, 0, 0.28);
+      --pill-live-text: #a7f3d0;
+      --pill-live-bg: rgba(16, 185, 129, 0.10);
+      --pill-live-border: rgba(16, 185, 129, 0.38);
+      --chart-grid: #1e2942;
+      --chart-axis: #94a3b8;
+      --chart-label: #e2e8f0;
+      --track-bg: #1a243d;
+      --tag-fixed-bg: rgba(59,130,246,0.16); --tag-fixed-fg: #93c5fd;
+      --tag-step-bg: rgba(139,92,246,0.18); --tag-step-fg: #c4b5fd;
+      --tag-amort-bg: rgba(245,158,11,0.16); --tag-amort-fg: #fcd34d;
+      --tag-zero-bg: rgba(16,185,129,0.16); --tag-zero-fg: #6ee7b7;
+      --tag-frn-bg: rgba(6,182,212,0.18); --tag-frn-fg: #67e8f9;
       --mono: "JetBrains Mono", "Cascadia Code", "Fira Code", Consolas, monospace;
       --sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+    [data-theme="light"] {
+      --bg: #f4f7fb;
+      --bg-grad-1: rgba(37, 99, 235, 0.06);
+      --bg-grad-2: rgba(16, 185, 129, 0.05);
+      --topbar-bg: rgba(255, 255, 255, 0.90);
+      --bg-elev: #f8fafc;
+      --panel: #ffffff;
+      --panel-hover: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --dim: #64748b;
+      --accent: #2563eb;
+      --accent-2: #0284c7;
+      --good: #059669;
+      --warn: #d97706;
+      --purple: #7c3aed;
+      --card-shadow: 0 2px 12px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --pill-live-text: #047857;
+      --pill-live-bg: rgba(16, 185, 129, 0.12);
+      --pill-live-border: rgba(5, 150, 105, 0.32);
+      --chart-grid: #e2e8f0;
+      --chart-axis: #64748b;
+      --chart-label: #0f172a;
+      --track-bg: #e2e8f0;
+      --tag-fixed-bg: #dbeafe; --tag-fixed-fg: #1d4ed8;
+      --tag-step-bg: #ede9fe; --tag-step-fg: #6d28d9;
+      --tag-amort-bg: #fef3c7; --tag-amort-fg: #b45309;
+      --tag-zero-bg: #d1fae5; --tag-zero-fg: #047857;
+      --tag-frn-bg: #cffafe; --tag-frn-fg: #0e7490;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      background: radial-gradient(circle at 15% -10%, rgba(59,130,246,0.14), transparent 40%),
-                  radial-gradient(circle at 85% -10%, rgba(16,185,129,0.09), transparent 35%),
+      background: radial-gradient(circle at 15% -10%, var(--bg-grad-1), transparent 40%),
+                  radial-gradient(circle at 85% -10%, var(--bg-grad-2), transparent 35%),
                   var(--bg);
       color: var(--text);
       font-family: var(--sans);
       min-height: 100vh;
+      transition: background-color 0.2s ease, color 0.2s ease;
     }
     .topbar {
       border-bottom: 1px solid var(--border);
-      background: rgba(11, 17, 32, 0.85);
+      background: var(--topbar-bg);
       backdrop-filter: blur(12px);
       position: sticky;
       top: 0;
@@ -376,10 +425,10 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       width: 38px; height: 38px; border-radius: 10px;
       background: linear-gradient(135deg, #2563eb, #06b6d4);
       display: grid; place-items: center;
-      box-shadow: 0 4px 18px rgba(37, 99, 235, 0.35);
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.28);
     }
-    .brand h1 { margin: 0; font-size: 1.08rem; font-weight: 700; letter-spacing: -0.01em; }
-    .brand-sub { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+    .brand h1 { margin: 0; font-size: 1.06rem; font-weight: 700; letter-spacing: -0.015em; }
+    .brand-sub { font-size: 0.77rem; color: var(--muted); margin-top: 2px; }
     .status-group { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
     .pill {
       display: inline-flex; align-items: center; gap: 7px;
@@ -387,13 +436,21 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       color: var(--muted); padding: 6px 12px; border-radius: 999px;
       font-size: 0.76rem; font-weight: 500;
     }
-    .pill.live { color: #a7f3d0; border-color: rgba(16,185,129,0.4); background: rgba(16,185,129,0.08); }
+    .pill.live { color: var(--pill-live-text); border-color: var(--pill-live-border); background: var(--pill-live-bg); }
+    .theme-btn {
+      display: inline-flex; align-items: center; gap: 7px;
+      background: var(--panel); border: 1px solid var(--border-strong);
+      color: var(--text); padding: 6px 13px; border-radius: 999px;
+      font-size: 0.76rem; font-weight: 600; cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .theme-btn:hover { border-color: var(--accent-2); }
     .dot {
       width: 7px; height: 7px; border-radius: 50%; background: var(--good);
       box-shadow: 0 0 0 3px rgba(16,185,129,0.22);
     }
 
-    .wrap { max-width: 1360px; margin: 0 auto; padding: 20px 24px 40px; }
+    .wrap { max-width: 1360px; margin: 0 auto; padding: 20px 24px 36px; }
 
     .summary-strip {
       display: grid;
@@ -405,24 +462,26 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 13px 16px;
+      padding: 14px 16px;
       display: flex;
       flex-direction: column;
       gap: 4px;
+      box-shadow: var(--card-shadow);
     }
-    .stat-tile .k { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--dim); font-weight: 600; }
+    .stat-tile .k { font-size: 0.71rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--dim); font-weight: 600; }
     .stat-tile .v { font-size: 1.15rem; font-weight: 700; font-family: var(--mono); color: var(--text); }
     .stat-tile .s { font-size: 0.74rem; color: var(--muted); }
 
     .tabs {
       display: inline-flex;
-      background: var(--bg-elev);
+      background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 4px;
       gap: 4px;
       margin-bottom: 18px;
       flex-wrap: wrap;
+      box-shadow: var(--card-shadow);
     }
     .tab {
       background: transparent;
@@ -435,11 +494,11 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       font-weight: 600;
       transition: all 0.15s ease;
     }
-    .tab:hover { color: var(--text); background: rgba(255,255,255,0.04); }
+    .tab:hover { color: var(--text); background: var(--panel-hover); }
     .tab.active {
       background: linear-gradient(135deg, #2563eb, #1d4ed8);
       color: #fff;
-      box-shadow: 0 2px 10px rgba(37, 99, 235, 0.35);
+      box-shadow: 0 2px 10px rgba(37, 99, 235, 0.30);
     }
 
     .card {
@@ -448,7 +507,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       border-radius: 14px;
       padding: 20px;
       margin-bottom: 18px;
-      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25);
+      box-shadow: var(--card-shadow);
     }
     .card-head {
       display: flex;
@@ -486,14 +545,19 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       background: linear-gradient(135deg, #2563eb, #0284c7);
       color: #fff; border: none; padding: 10px 18px; border-radius: 9px;
       font-weight: 600; font-size: 0.85rem; cursor: pointer;
-      box-shadow: 0 3px 12px rgba(37, 99, 235, 0.35);
+      box-shadow: 0 3px 12px rgba(37, 99, 235, 0.28);
     }
-    button.primary:hover { filter: brightness(1.08); }
+    button.primary:hover { filter: brightness(1.07); }
     button.ghost {
       background: var(--bg-elev); color: var(--muted); border: 1px solid var(--border-strong);
       padding: 7px 12px; border-radius: 8px; font-size: 0.78rem; font-weight: 600; cursor: pointer;
     }
     button.ghost:hover { color: var(--text); border-color: var(--accent-2); }
+    button.ghost.mode-active {
+      background: rgba(37, 99, 235, 0.14);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
 
     .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 14px; }
     .kpi {
@@ -515,7 +579,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
     }
     td.num, th.num { font-family: var(--mono); }
     th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: left; }
-    th { color: var(--dim); font-size: 0.73rem; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; }
+    th { color: var(--dim); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; }
     tbody tr { transition: background 0.12s; }
     tbody tr:hover { background: var(--panel-hover); }
 
@@ -523,11 +587,11 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       display: inline-block; padding: 3px 8px; border-radius: 6px;
       font-size: 0.71rem; font-weight: 700; letter-spacing: 0.03em;
     }
-    .tag-FIXED { background: rgba(59,130,246,0.16); color: #93c5fd; }
-    .tag-STEP_UP { background: rgba(139,92,246,0.18); color: #c4b5fd; }
-    .tag-AMORTIZING { background: rgba(245,158,11,0.16); color: #fcd34d; }
-    .tag-ZERO { background: rgba(16,185,129,0.16); color: #6ee7b7; }
-    .tag-FLOATING { background: rgba(6,182,212,0.18); color: #67e8f9; }
+    .tag-FIXED { background: var(--tag-fixed-bg); color: var(--tag-fixed-fg); }
+    .tag-STEP_UP { background: var(--tag-step-bg); color: var(--tag-step-fg); }
+    .tag-AMORTIZING { background: var(--tag-amort-bg); color: var(--tag-amort-fg); }
+    .tag-ZERO { background: var(--tag-zero-bg); color: var(--tag-zero-fg); }
+    .tag-FLOATING { background: var(--tag-frn-bg); color: var(--tag-frn-fg); }
 
     .chart-box {
       background: var(--bg-elev);
@@ -538,13 +602,19 @@ DASHBOARD_HTML = """<!DOCTYPE html>
     .chart-title { font-size: 0.78rem; color: var(--muted); font-weight: 600; margin-bottom: 8px; display: flex; justify-content: space-between; }
     svg.chart { width: 100%; height: 220px; display: block; overflow: visible; }
 
-    .bar-track { width: 90px; height: 7px; background: #1a243d; border-radius: 999px; overflow: hidden; display: inline-block; vertical-align: middle; margin-right: 6px; }
+    .bar-track { width: 90px; height: 7px; background: var(--track-bg); border-radius: 999px; overflow: hidden; display: inline-block; vertical-align: middle; margin-right: 6px; }
     .bar-fill { height: 100%; background: linear-gradient(90deg, #3b82f6, #10b981); border-radius: 999px; }
 
     .lat-bar-row { margin-bottom: 12px; }
     .lat-bar-head { display: flex; justify-content: space-between; font-size: 0.8rem; margin-bottom: 4px; font-family: var(--mono); }
     .lat-track { width: 100%; height: 10px; background: var(--bg-elev); border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
     .lat-fill { height: 100%; border-radius: 999px; }
+
+    .footer {
+      max-width: 1360px; margin: 8px auto 28px; padding: 0 24px;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+      font-size: 0.76rem; color: var(--dim);
+    }
 
     .ok { color: var(--good); }
     .accent { color: var(--accent-2); }
@@ -570,6 +640,10 @@ DASHBOARD_HTML = """<!DOCTYPE html>
         <span class="pill live"><span class="dot"></span> Engine Online</span>
         <span class="pill" id="val-date-pill">Settlement: --</span>
         <span class="pill">Invariants: 24/24 Verified</span>
+        <button class="theme-btn" id="theme-toggle" onclick="toggleTheme()" title="Switch Light / Dark Mode">
+          <span id="theme-icon">☀</span>
+          <span id="theme-label">Light Mode</span>
+        </button>
       </div>
     </div>
   </div>
@@ -613,7 +687,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
             <h2>Institutional Sample Portfolio Valuation</h2>
             <div class="sub" id="portfolio-meta">Loading market data and schedules...</div>
           </div>
-          <span class="pill">Click any row's "Inspect" to load into Pricer</span>
+          <span class="pill">Click "Inspect →" on any bond to load its schedule</span>
         </div>
         <div style="overflow-x:auto;">
           <table id="portfolio-table">
@@ -676,7 +750,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
           </div>
 
           <div class="mode-switch">
-            <button class="ghost" id="mode-ytm-btn" style="border-color:var(--accent);color:#fff;" onclick="setSolveMode('ytm')">Price from YTM</button>
+            <button class="ghost mode-active" id="mode-ytm-btn" onclick="setSolveMode('ytm')">Price from YTM</button>
             <button class="ghost" id="mode-px-btn" onclick="setSolveMode('price')">Solve YTM from Dirty Price</button>
           </div>
 
@@ -837,10 +911,44 @@ DASHBOARD_HTML = """<!DOCTYPE html>
     </div>
   </div>
 
+  <footer class="footer">
+    <span>Yubi Engineering Campus Challenge · Problem 1: High-Precision Bond Pricing Engine</span>
+    <span>Harsh Aggarwal · VIT Bhopal (23BSA10127)</span>
+  </footer>
+
 <script>
 let sampleBook = null;
 let sampleBonds = [];
 let solveMode = 'ytm';
+let lastCurveData = [];
+let lastYieldProfile = [];
+let lastDemandState = null;
+
+function cssVar(name) {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+}
+
+function applyTheme(theme) {
+  document.documentElement.setAttribute('data-theme', theme);
+  localStorage.setItem('yubi_theme', theme);
+  const icon = document.getElementById('theme-icon');
+  const lbl = document.getElementById('theme-label');
+  if (theme === 'light') {
+    icon.textContent = '☾';
+    lbl.textContent = 'Dark Mode';
+  } else {
+    icon.textContent = '☀';
+    lbl.textContent = 'Light Mode';
+  }
+  if (lastCurveData.length) drawCurveSVG(lastCurveData);
+  if (lastYieldProfile.length) drawConvexitySVG(lastYieldProfile);
+  if (lastDemandState) drawDemandSVG(lastDemandState.pts, lastDemandState.issueSize, lastDemandState.clearingPrice);
+}
+
+function toggleTheme() {
+  const cur = document.documentElement.getAttribute('data-theme') || 'dark';
+  applyTheme(cur === 'dark' ? 'light' : 'dark');
+}
 
 function showTab(name, btn) {
   ['portfolio', 'pricer', 'elasticity', 'benchmark'].forEach(t => {
@@ -854,10 +962,8 @@ function setSolveMode(mode) {
   solveMode = mode;
   document.getElementById('ytm-input-wrap').classList.toggle('hidden', mode !== 'ytm');
   document.getElementById('px-input-wrap').classList.toggle('hidden', mode !== 'price');
-  document.getElementById('mode-ytm-btn').style.borderColor = mode === 'ytm' ? 'var(--accent)' : 'var(--border-strong)';
-  document.getElementById('mode-ytm-btn').style.color = mode === 'ytm' ? '#fff' : 'var(--muted)';
-  document.getElementById('mode-px-btn').style.borderColor = mode === 'price' ? 'var(--accent)' : 'var(--border-strong)';
-  document.getElementById('mode-px-btn').style.color = mode === 'price' ? '#fff' : 'var(--muted)';
+  document.getElementById('mode-ytm-btn').classList.toggle('mode-active', mode === 'ytm');
+  document.getElementById('mode-px-btn').classList.toggle('mode-active', mode === 'price');
 }
 
 function loadPreset(kind) {
@@ -907,6 +1013,7 @@ function inspectBond(idx) {
 }
 
 function drawCurveSVG(points) {
+  lastCurveData = points;
   const svg = document.getElementById('curve-svg');
   const W = 600, H = 220, padL = 48, padR = 20, padT = 20, padB = 34;
   const xs = points.map(p => p.tenor);
@@ -915,6 +1022,12 @@ function drawCurveSVG(points) {
   const minY = Math.floor(Math.min(...ys) * 4) / 4 - 0.15;
   const maxY = Math.ceil(Math.max(...ys) * 4) / 4 + 0.15;
 
+  const gridCol = cssVar('--chart-grid');
+  const axisCol = cssVar('--chart-axis');
+  const lblCol = cssVar('--chart-label');
+  const bgCol = cssVar('--bg-elev');
+  const lineCol = cssVar('--accent-2');
+
   const sx = x => padL + ((x - minX) / (maxX - minX || 1)) * (W - padL - padR);
   const sy = y => H - padB - ((y - minY) / (maxY - minY || 1)) * (H - padT - padB);
 
@@ -922,8 +1035,8 @@ function drawCurveSVG(points) {
   for (let i = 0; i <= 4; i++) {
     const yv = minY + (i / 4) * (maxY - minY);
     const yp = sy(yv);
-    grid += `<line x1="${padL}" y1="${yp}" x2="${W - padR}" y2="${yp}" stroke="#1e2942" stroke-dasharray="3,3"/>`;
-    grid += `<text x="${padL - 8}" y="${yp + 4}" fill="#64748b" font-size="10" text-anchor="end" font-family="monospace">${yv.toFixed(2)}%</text>`;
+    grid += `<line x1="${padL}" y1="${yp}" x2="${W - padR}" y2="${yp}" stroke="${gridCol}" stroke-dasharray="3,3"/>`;
+    grid += `<text x="${padL - 8}" y="${yp + 4}" fill="${axisCol}" font-size="10" text-anchor="end" font-family="monospace">${yv.toFixed(2)}%</text>`;
   }
 
   const ptsStr = points.map(p => `${sx(p.tenor).toFixed(1)},${sy(p.zero_rate_pct).toFixed(1)}`).join(' ');
@@ -933,27 +1046,28 @@ function drawCurveSVG(points) {
     const cx = sx(p.tenor).toFixed(1);
     const cy = sy(p.zero_rate_pct).toFixed(1);
     return `
-      <circle cx="${cx}" cy="${cy}" r="4.5" fill="#38bdf8" stroke="#070b14" stroke-width="2"/>
-      <text x="${cx}" y="${H - 12}" fill="#94a3b8" font-size="10" text-anchor="middle" font-family="monospace">${p.tenor}Y</text>
-      <text x="${cx}" y="${Number(cy) - 10}" fill="#e2e8f0" font-size="9.5" text-anchor="middle" font-family="monospace">${p.zero_rate_pct.toFixed(2)}%</text>
+      <circle cx="${cx}" cy="${cy}" r="4.5" fill="${lineCol}" stroke="${bgCol}" stroke-width="2"/>
+      <text x="${cx}" y="${H - 12}" fill="${axisCol}" font-size="10" text-anchor="middle" font-family="monospace">${p.tenor}Y</text>
+      <text x="${cx}" y="${Number(cy) - 10}" fill="${lblCol}" font-size="9.5" text-anchor="middle" font-family="monospace">${p.zero_rate_pct.toFixed(2)}%</text>
     `;
   }).join('');
 
   svg.innerHTML = `
     <defs>
       <linearGradient id="curveGrad" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.32"/>
-        <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.01"/>
+        <stop offset="0%" stop-color="${lineCol}" stop-opacity="0.28"/>
+        <stop offset="100%" stop-color="${lineCol}" stop-opacity="0.01"/>
       </linearGradient>
     </defs>
     ${grid}
     <polygon points="${areaStr}" fill="url(#curveGrad)"/>
-    <polyline points="${ptsStr}" fill="none" stroke="#38bdf8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <polyline points="${ptsStr}" fill="none" stroke="${lineCol}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
     ${dots}
   `;
 }
 
 function drawConvexitySVG(profile) {
+  lastYieldProfile = profile;
   const svg = document.getElementById('convexity-svg');
   if (!profile || profile.length === 0) { svg.innerHTML = ''; return; }
   const W = 500, H = 240, padL = 56, padR = 20, padT = 20, padB = 34;
@@ -962,6 +1076,12 @@ function drawConvexitySVG(profile) {
   const minX = Math.min(...xs), maxX = Math.max(...xs);
   const minY = Math.min(...ys) * 0.992, maxY = Math.max(...ys) * 1.008;
 
+  const gridCol = cssVar('--chart-grid');
+  const axisCol = cssVar('--chart-axis');
+  const bgCol = cssVar('--bg-elev');
+  const lineCol = cssVar('--accent');
+  const goodCol = cssVar('--good');
+
   const sx = x => padL + ((x - minX) / (maxX - minX || 1)) * (W - padL - padR);
   const sy = y => H - padB - ((y - minY) / (maxY - minY || 1)) * (H - padT - padB);
 
@@ -969,39 +1089,46 @@ function drawConvexitySVG(profile) {
   for (let i = 0; i <= 4; i++) {
     const yv = minY + (i / 4) * (maxY - minY);
     const yp = sy(yv);
-    grid += `<line x1="${padL}" y1="${yp}" x2="${W - padR}" y2="${yp}" stroke="#1e2942" stroke-dasharray="3,3"/>`;
-    grid += `<text x="${padL - 8}" y="${yp + 4}" fill="#64748b" font-size="10" text-anchor="end" font-family="monospace">${yv.toFixed(1)}</text>`;
+    grid += `<line x1="${padL}" y1="${yp}" x2="${W - padR}" y2="${yp}" stroke="${gridCol}" stroke-dasharray="3,3"/>`;
+    grid += `<text x="${padL - 8}" y="${yp + 4}" fill="${axisCol}" font-size="10" text-anchor="end" font-family="monospace">${yv.toFixed(1)}</text>`;
   }
 
   const pts = profile.map(p => `${sx(p.ytm_pct).toFixed(1)},${sy(p.dirty_price).toFixed(1)}`).join(' ');
   const dots = profile.map(p => {
     const cx = sx(p.ytm_pct).toFixed(1);
     const cy = sy(p.dirty_price).toFixed(1);
-    const col = p.is_current ? '#10b981' : '#3b82f6';
+    const col = p.is_current ? goodCol : lineCol;
     const r = p.is_current ? 6 : 3.5;
     return `
-      <circle cx="${cx}" cy="${cy}" r="${r}" fill="${col}" stroke="#070b14" stroke-width="2"/>
-      <text x="${cx}" y="${H - 12}" fill="#94a3b8" font-size="9.5" text-anchor="middle" font-family="monospace">${p.ytm_pct.toFixed(1)}%</text>
-      ${p.is_current ? `<text x="${cx}" y="${Number(cy) - 11}" fill="#6ee7b7" font-size="10" font-weight="700" text-anchor="middle" font-family="monospace">${p.dirty_price.toFixed(2)}</text>` : ''}
+      <circle cx="${cx}" cy="${cy}" r="${r}" fill="${col}" stroke="${bgCol}" stroke-width="2"/>
+      <text x="${cx}" y="${H - 12}" fill="${axisCol}" font-size="9.5" text-anchor="middle" font-family="monospace">${p.ytm_pct.toFixed(1)}%</text>
+      ${p.is_current ? `<text x="${cx}" y="${Number(cy) - 11}" fill="${goodCol}" font-size="10" font-weight="700" text-anchor="middle" font-family="monospace">${p.dirty_price.toFixed(2)}</text>` : ''}
     `;
   }).join('');
 
   svg.innerHTML = `
     ${grid}
-    <polyline points="${pts}" fill="none" stroke="#3b82f6" stroke-width="2.6" stroke-linecap="round"/>
+    <polyline points="${pts}" fill="none" stroke="${lineCol}" stroke-width="2.6" stroke-linecap="round"/>
     ${dots}
   `;
 }
 
 function drawDemandSVG(curvePoints, issueSize, clearingPrice) {
+  lastDemandState = { pts: curvePoints, issueSize, clearingPrice };
   const svg = document.getElementById('demand-svg');
   if (!curvePoints || curvePoints.length === 0) return;
   const W = 520, H = 220, padL = 54, padR = 20, padT = 20, padB = 34;
-  // Sort ascending by price for clean left-to-right chart
   const pts = [...curvePoints].sort((a, b) => a.price - b.price);
   const minP = Math.min(...pts.map(p => p.price)) - 0.2;
   const maxP = Math.max(...pts.map(p => p.price)) + 0.2;
   const maxQ = Math.max(issueSize * 1.1, ...pts.map(p => p.cumulative_demand));
+
+  const gridCol = cssVar('--chart-grid');
+  const axisCol = cssVar('--chart-axis');
+  const bgCol = cssVar('--bg-elev');
+  const lineCol = cssVar('--accent-2');
+  const warnCol = cssVar('--warn');
+  const goodCol = cssVar('--good');
 
   const sx = p => padL + ((p - minP) / (maxP - minP || 1)) * (W - padL - padR);
   const sy = q => H - padB - (q / (maxQ || 1)) * (H - padT - padB);
@@ -1010,8 +1137,8 @@ function drawDemandSVG(curvePoints, issueSize, clearingPrice) {
   for (let i = 0; i <= 4; i++) {
     const qv = (i / 4) * maxQ;
     const yp = sy(qv);
-    grid += `<line x1="${padL}" y1="${yp}" x2="${W - padR}" y2="${yp}" stroke="#1e2942" stroke-dasharray="3,3"/>`;
-    grid += `<text x="${padL - 8}" y="${yp + 4}" fill="#64748b" font-size="9.5" text-anchor="end" font-family="monospace">${(qv / 1e6).toFixed(0)}M</text>`;
+    grid += `<line x1="${padL}" y1="${yp}" x2="${W - padR}" y2="${yp}" stroke="${gridCol}" stroke-dasharray="3,3"/>`;
+    grid += `<text x="${padL - 8}" y="${yp + 4}" fill="${axisCol}" font-size="9.5" text-anchor="end" font-family="monospace">${(qv / 1e6).toFixed(0)}M</text>`;
   }
 
   const issueY = sy(issueSize);
@@ -1019,16 +1146,16 @@ function drawDemandSVG(curvePoints, issueSize, clearingPrice) {
   const poly = pts.map(p => `${sx(p.price).toFixed(1)},${sy(p.cumulative_demand).toFixed(1)}`).join(' ');
 
   const dots = pts.map(p => `
-    <circle cx="${sx(p.price).toFixed(1)}" cy="${sy(p.cumulative_demand).toFixed(1)}" r="4" fill="#38bdf8" stroke="#070b14" stroke-width="1.5"/>
-    <text x="${sx(p.price).toFixed(1)}" y="${H - 12}" fill="#94a3b8" font-size="9" text-anchor="middle" font-family="monospace">${p.price.toFixed(1)}</text>
+    <circle cx="${sx(p.price).toFixed(1)}" cy="${sy(p.cumulative_demand).toFixed(1)}" r="4" fill="${lineCol}" stroke="${bgCol}" stroke-width="1.5"/>
+    <text x="${sx(p.price).toFixed(1)}" y="${H - 12}" fill="${axisCol}" font-size="9" text-anchor="middle" font-family="monospace">${p.price.toFixed(1)}</text>
   `).join('');
 
   svg.innerHTML = `
     ${grid}
-    <line x1="${padL}" y1="${issueY}" x2="${W - padR}" y2="${issueY}" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="5,4"/>
-    <text x="${W - padR}" y="${issueY - 5}" fill="#fcd34d" font-size="9.5" text-anchor="end" font-family="monospace">Issue Size ${(issueSize / 1e6).toFixed(0)}M</text>
-    <line x1="${clearX}" y1="${padT}" x2="${clearX}" y2="${H - padB}" stroke="#10b981" stroke-width="1.5" stroke-dasharray="4,4"/>
-    <polyline points="${poly}" fill="none" stroke="#38bdf8" stroke-width="2.5"/>
+    <line x1="${padL}" y1="${issueY}" x2="${W - padR}" y2="${issueY}" stroke="${warnCol}" stroke-width="1.5" stroke-dasharray="5,4"/>
+    <text x="${W - padR}" y="${issueY - 5}" fill="${warnCol}" font-size="9.5" font-weight="600" text-anchor="end" font-family="monospace">Issue Size ${(issueSize / 1e6).toFixed(0)}M</text>
+    <line x1="${clearX}" y1="${padT}" x2="${clearX}" y2="${H - padB}" stroke="${goodCol}" stroke-width="1.5" stroke-dasharray="4,4"/>
+    <polyline points="${poly}" fill="none" stroke="${lineCol}" stroke-width="2.5"/>
     ${dots}
   `;
 }
@@ -1171,6 +1298,7 @@ async function runBenchmark() {
   `).join('') + `<div style="margin-top:12px;font-size:0.78rem;color:var(--dim);font-family:var(--mono);">Python ${d.environment.python} · NumPy ${d.environment.numpy} · ${d.environment.platform}</div>`;
 }
 
+applyTheme(localStorage.getItem('yubi_theme') || 'dark');
 loadSample();
 runCustomPrice();
 </script>
