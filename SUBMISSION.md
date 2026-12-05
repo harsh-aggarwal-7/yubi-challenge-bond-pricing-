@@ -1,8 +1,8 @@
 **Submission Header:** Problem 1 – High-Precision Bond Pricing Engine  
 **Candidate Name:** Harsh Aggarwal  
 **Institution & Roll Identifier:** VIT Bhopal | 23BSA10127  
-**GitHub Repository Link:** [REPLACE_WITH_PUBLIC_GITHUB_URL]  
-**Target Commit Hash:** [REPLACE_WITH_7_TO_40_CHAR_COMMIT_SHA]  
+**GitHub Repository Link:** https://github.com/harsh-aggarwal-7/yubi-challenge-bond-pricing-  
+**Target Commit Hash:** c84b1bbcd7ba1947f16de173a289dd12674268c0  
 
 ---
 
