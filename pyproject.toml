@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools==75.1.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "yubi-bond-pricer"
+version = "1.0.0"
+description = "Deterministic, high-throughput fixed-income bond pricing, yield curve, and demand elasticity engine"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "numpy==2.0.2",
+    "scipy==1.18.1",
+    "numba==0.60.0",
+    "llvmlite==0.43.0",
+    "fastapi==0.115.0",
+    "uvicorn==0.31.0",
+    "pydantic==2.8.2",
+    "orjson==3.10.7",
+    "python-dateutil==2.9.0.post0",
+    "rich==13.8.0",
+    "typer==0.12.5",
+]
+
+[project.scripts]
+yubi-pricer = "src.cli:app"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"

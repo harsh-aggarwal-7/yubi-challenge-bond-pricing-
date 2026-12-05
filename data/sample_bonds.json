@@ -1,0 +1,142 @@
+{
+  "valuation_date": "2026-12-07",
+  "holidays": [
+    "2026-01-26",
+    "2026-08-15",
+    "2026-10-02",
+    "2026-12-25",
+    "2027-01-26",
+    "2027-08-15",
+    "2027-10-02",
+    "2027-12-25",
+    "2028-01-26",
+    "2029-01-26",
+    "2030-01-26"
+  ],
+  "market_par_instruments": [
+    {"tenor_years": 0.25, "par_rate": 0.0645, "frequency": 0, "day_count": "ACT/365F"},
+    {"tenor_years": 0.50, "par_rate": 0.0658, "frequency": 0, "day_count": "ACT/365F"},
+    {"tenor_years": 1.00, "par_rate": 0.0672, "frequency": 2, "day_count": "ACT/365F"},
+    {"tenor_years": 2.00, "par_rate": 0.0685, "frequency": 2, "day_count": "ACT/365F"},
+    {"tenor_years": 3.00, "par_rate": 0.0694, "frequency": 2, "day_count": "ACT/365F"},
+    {"tenor_years": 5.00, "par_rate": 0.0708, "frequency": 2, "day_count": "ACT/365F"},
+    {"tenor_years": 7.00, "par_rate": 0.0716, "frequency": 2, "day_count": "ACT/365F"},
+    {"tenor_years": 10.00, "par_rate": 0.0724, "frequency": 2, "day_count": "ACT/365F"}
+  ],
+  "bonds": [
+    {
+      "bond_id": "IN-GSEC-2031-7.18",
+      "name": "7.18% India G-Sec 2031",
+      "face_value": "100.00",
+      "coupon_rate": "0.0718",
+      "issue_date": "2024-08-14",
+      "maturity_date": "2031-08-14",
+      "frequency": 2,
+      "day_count": "30E/360",
+      "business_day_convention": "MODIFIED_FOLLOWING",
+      "coupon_type": "FIXED",
+      "z_spread_bps": "0.0",
+      "market_ytm": "0.0709"
+    },
+    {
+      "bond_id": "AAA-CORP-NCD-2029",
+      "name": "8.15% Prime Infra AAA NCD 2029 (Short Front Stub)",
+      "face_value": "1000.00",
+      "coupon_rate": "0.0815",
+      "issue_date": "2026-02-10",
+      "maturity_date": "2029-06-15",
+      "frequency": 2,
+      "day_count": "ACT/365F",
+      "business_day_convention": "MODIFIED_FOLLOWING",
+      "stub_convention": "SHORT_FRONT",
+      "coupon_type": "FIXED",
+      "z_spread_bps": "95.0",
+      "market_ytm": "0.0798"
+    },
+    {
+      "bond_id": "STEPUP-NBFC-2030",
+      "name": "Step-Up NBFC Senior Secured 2030",
+      "face_value": "100.00",
+      "coupon_rate": "0.0750",
+      "issue_date": "2025-04-01",
+      "maturity_date": "2030-04-01",
+      "frequency": 4,
+      "day_count": "ACT/ACT_ISDA",
+      "business_day_convention": "FOLLOWING",
+      "coupon_type": "STEP_UP",
+      "step_schedule": [
+        {"effective_date": "2025-04-01", "coupon_rate": "0.0750"},
+        {"effective_date": "2027-04-01", "coupon_rate": "0.0825"},
+        {"effective_date": "2029-04-01", "coupon_rate": "0.0900"}
+      ],
+      "z_spread_bps": "140.0",
+      "market_ytm": "0.0842"
+    },
+    {
+      "bond_id": "AMORT-PTC-2029",
+      "name": "Amortizing MFI Securitised PTC 2029",
+      "face_value": "1000.00",
+      "coupon_rate": "0.0890",
+      "issue_date": "2026-01-15",
+      "maturity_date": "2029-01-15",
+      "frequency": 4,
+      "day_count": "ACT/360",
+      "business_day_convention": "MODIFIED_FOLLOWING",
+      "coupon_type": "AMORTIZING",
+      "amortization_schedule": [
+        {"date": "2027-07-15", "principal_pct": "0.25"},
+        {"date": "2028-01-15", "principal_pct": "0.25"},
+        {"date": "2028-07-15", "principal_pct": "0.25"},
+        {"date": "2029-01-15", "principal_pct": "0.25"}
+      ],
+      "z_spread_bps": "185.0",
+      "market_ytm": "0.0895"
+    },
+    {
+      "bond_id": "ZCB-CORP-2028",
+      "name": "Zero-Coupon Deep Discount Bond 2028",
+      "face_value": "100.00",
+      "coupon_rate": "0.0000",
+      "issue_date": "2025-12-01",
+      "maturity_date": "2028-12-01",
+      "frequency": 0,
+      "day_count": "ACT/ACT_ICMA",
+      "business_day_convention": "MODIFIED_FOLLOWING",
+      "coupon_type": "ZERO",
+      "z_spread_bps": "110.0",
+      "market_ytm": "0.0795"
+    },
+    {
+      "bond_id": "FRN-MIBOR-2030",
+      "name": "Floating Rate Bond +135bps over Benchmark",
+      "face_value": "100.00",
+      "coupon_rate": "0.0680",
+      "floating_spread": "0.0135",
+      "issue_date": "2026-03-01",
+      "maturity_date": "2030-03-01",
+      "frequency": 2,
+      "day_count": "30/360_US",
+      "business_day_convention": "MODIFIED_FOLLOWING",
+      "coupon_type": "FLOATING",
+      "z_spread_bps": "75.0",
+      "market_ytm": "0.0805"
+    }
+  ],
+  "primary_issuance_book": {
+    "issue_size": 500000000.0,
+    "face_value": 100.0,
+    "reference_price": 100.0,
+    "base_demand": 620000000.0,
+    "elasticity_epsilon": -2.4,
+    "bids": [
+      {"investor": "HDFC_MF_Debt", "limit_dirty_price": 101.40, "quantity": 80000000},
+      {"investor": "SBI_Pension", "limit_dirty_price": 101.10, "quantity": 110000000},
+      {"investor": "ICICI_Pru_Life", "limit_dirty_price": 100.75, "quantity": 130000000},
+      {"investor": "Axis_Treasury", "limit_dirty_price": 100.35, "quantity": 120000000},
+      {"investor": "Kotak_Credit_Fund", "limit_dirty_price": 100.00, "quantity": 150000000},
+      {"investor": "Nippon_Dynamic", "limit_dirty_price": 99.65, "quantity": 140000000},
+      {"investor": "Bajaj_Allianz", "limit_dirty_price": 99.20, "quantity": 160000000},
+      {"investor": "DSP_Income_Opp", "limit_dirty_price": 98.80, "quantity": 120000000}
+    ]
+  }
+}
