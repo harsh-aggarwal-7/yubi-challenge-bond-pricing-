@@ -19,7 +19,7 @@ class TestAPI(unittest.TestCase):
 
         r_home = self.client.get("/")
         self.assertEqual(r_home.status_code, 200)
-        self.assertIn("Yubi High-Precision Bond Pricing", r_home.text)
+        self.assertIn("Yubi Fixed-Income", r_home.text)
 
     def test_sample_portfolio_and_custom_price(self) -> None:
         r_sample = self.client.get("/api/sample-portfolio")
