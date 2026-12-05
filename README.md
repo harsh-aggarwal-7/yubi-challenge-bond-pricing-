@@ -61,7 +61,7 @@ flowchart LR
 flowchart TB
     SCHED["Contractual Cash-Flow Schedule"] --> EXACT["Exact Path: 28-Digit Decimal Oracle"]
     SCHED --> FAST["Fast Path: Flat Arrays + Numba Compiled Kernel"]
-    EXACT -->|"Single-Trade Audit (~microsecond precision)"| CHECK{"Automated Parity Check"}
+    EXACT -->|"Single-Trade Audit (28-digit Decimal)"| CHECK{"Automated Parity Check"}
     FAST -->|"10,000 Bonds in 0.669 ms (14.96M bonds/sec)"| CHECK
     CHECK -->|"Max Difference: 4.16e-16"| PASS["Zero Floating-Point Drift Guaranteed"]
 ```
@@ -104,16 +104,47 @@ sequenceDiagram
 
 ## Verification & Benchmarks
 
-Measured on Python 3.12.5, NumPy 2.0.2, and Numba 0.60.0 (`10,000` heterogeneous bonds / `78,341` cash flows):
+### Core System Invariants Enforced (`tests/`)
+* **Day-Count Invariants:** Exact anti-symmetry (`yf(a, b) = -yf(b, a)`), additivity across leap-year boundaries (`2024-02-29`), and month-end boundary protection under `MODIFIED_FOLLOWING`.
+* **Schedule Conservation:** Exact principal conservation (`sum(principal) == face_value`) across amortizing/step-up/stubbed bonds and end-of-month date preservation.
+* **Pricing & Greek Identities:** `Dirty = Clean + Accrued`, Par-Bond identity (`Coupon == YTM => Clean == Face`), strict price-yield monotonicity, YTM round-trip accuracy (`< 1e-10`), and second-order Taylor convexity parity.
+* **Curve & Auction Integrity:** Exact par-instrument repricing (`1.00000000`) on bootstrapped curves, discount-factor monotonicity, and exact pro-rata auction allocation conservation.
+* **Adversarial Generalization:** 80 randomized term-sheets (negative yields, short stubs, leap dates, zero-coupons) cross-verified for bit-exact determinism and parity against `Decimal`.
+
+### Observed Performance (Python 3.12.5, NumPy 2.0.2, Numba 0.60.0)
 
 | Metric | Observed Result |
 | :--- | :--- |
 | **Automated Test Suite (`tests/`)** | **24 / 24 passing** (`ruff check src tests` clean) |
-| **Batch Pricing Latency (`p50` / `p95` / `p99`)** | `0.669 ms` / `0.757 ms` / `0.784 ms` |
+| **Batch Pricing Latency (`p50` / `p95` / `p99`)** | `0.669 ms` / `0.757 ms` / `0.784 ms` (10,000 bonds / 78,341 cash flows) |
 | **Pricing Throughput** | `14,955,507 bonds/sec` (`0.067 µs/bond`) |
 | **Batch YTM Inversion (`p50`)** | `2.722 ms` (`3,673,904 bonds/sec`) |
 | **Max Relative Price Error vs. `Decimal`** | `4.162e-16` |
 | **Max Absolute YTM Error vs. `Decimal`** | `8.465e-16` |
+
+<details>
+<summary><strong>Sample Output: <code>python -m src.cli run --input data/sample_bonds.json</code></strong></summary>
+
+```text
+All 24 invariant & unit tests PASSED.
+
+Portfolio Valuation (Settlement: 2026-12-07)
+- IN-GSEC-2031-7.18  | FIXED      | 30E/360      | Dirty: 102.590668 | Clean: 100.336946 | ModDur: 3.8400 | Z-Sprd:   2.35 bps
+- AAA-CORP-NCD-2029  | FIXED      | ACT/365F     | Dirty: 1042.856577| Clean: 1003.781234| ModDur: 2.1586 | Z-Sprd: 103.69 bps
+- STEPUP-NBFC-2030   | STEP_UP    | ACT/ACT_ISDA | Dirty: 101.238307 | Clean: 99.861594  | ModDur: 2.8403 | Z-Sprd: 148.06 bps
+- AMORT-PTC-2029     | AMORTIZING | ACT/360      | Dirty: 1012.152400| Clean: 999.049622 | ModDur: 1.2552 | Z-Sprd: 216.45 bps
+- ZCB-CORP-2028      | ZERO       | ACT/ACT_ICMA | Dirty: 85.919773  | Clean: 85.919773  | ModDur: 1.8377 | Z-Sprd:  91.00 bps
+- FRN-MIBOR-2030     | FLOATING   | 30/360_US    | Dirty: 102.431656 | Clean: 100.258323 | ModDur: 2.7386 | Z-Sprd: 104.74 bps
+
+Primary Auction Clearing:
+- Mechanism: UNIFORM_DUTCH | Issue Size: 500,000,000 | Bid-to-Cover: 2.02x | Clearing Price: 100.00 | Ed: -2.40
+
+Batch Benchmark (10,000 bonds / 78,341 cash flows):
+- Pricing Latency (p50/p95/p99): 0.669 / 0.757 / 0.784 ms | Throughput: 14,955,507 bonds/sec
+- Max Rel Price Error vs 28-digit Decimal: 4.162e-16
+```
+
+</details>
 
 Run the test suite directly:
 
@@ -138,6 +169,26 @@ python -m uvicorn src.api:app --host 127.0.0.1 --port 8000
 | `POST /api/price` | Term-sheet valuation, YTM inversion, and full cash-flow schedule |
 | `POST /api/elasticity` | Primary auction clearing and isoelastic demand sweep |
 | `GET /api/benchmark?count=10000` | Live Numba SoA throughput and `Decimal` parity benchmark |
+
+<details>
+<summary><strong>Example REST Call: <code>POST /api/price</code></strong></summary>
+
+```bash
+curl -X POST http://127.0.0.1:8000/api/price \
+  -H "Content-Type: application/json" \
+  -d '{
+    "face_value": 100.0,
+    "coupon_rate": 0.08,
+    "issue_date": "2025-01-15",
+    "maturity_date": "2030-01-15",
+    "settlement_date": "2026-01-15",
+    "frequency": 2,
+    "day_count": "30/360_US",
+    "market_ytm": 0.08
+  }'
+```
+
+</details>
 
 ---
 
